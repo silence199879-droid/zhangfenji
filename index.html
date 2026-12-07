@@ -260,15 +260,38 @@
             </div>
 
             <div class="flex items-center gap-2 pt-0.5">
-              <button id="btnCloudConnect" type="submit" class="flex-1 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold active:scale-95 transition">连接并自动同步</button>
+              <button id="btnCloudConnect" type="submit" class="flex-1 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold active:scale-95 transition">保存配置并同步</button>
               <button id="btnCloudDisconnect" type="button" class="hidden px-3 py-2 rounded-xl bg-slate-200 text-slate-700 text-xs font-semibold active:scale-95 transition">断开</button>
             </div>
 
-            <div id="cloudManualActions" class="hidden grid grid-cols-2 gap-2 pt-1">
-              <button id="btnCloudPush" type="button" class="py-1.5 rounded-xl bg-white border border-slate-200 text-[11px] font-semibold text-slate-700 active:bg-slate-100 transition">立即上传云端</button>
-              <button id="btnCloudPull" type="button" class="py-1.5 rounded-xl bg-white border border-slate-200 text-[11px] font-semibold text-indigo-600 active:bg-indigo-50 transition">从云端拉取</button>
+            <!-- Conflict choice shown when connecting an existing Gist while local has unsaved real data -->
+            <div id="cloudConflictBox" class="hidden rounded-xl bg-amber-50 border border-amber-200 p-2.5 space-y-2">
+              <div class="text-[11px] font-semibold text-amber-900">检测到本机已有记录，请选择同步方向：</div>
+              <div class="grid grid-cols-2 gap-2">
+                <button id="btnResolveUseCloud" type="button" class="py-1.5 rounded-lg bg-white border border-amber-300 text-[11px] font-semibold text-slate-800 active:bg-amber-100">拉取云端覆盖本机</button>
+                <button id="btnResolveUseLocal" type="button" class="py-1.5 rounded-lg bg-amber-600 text-white text-[11px] font-semibold active:bg-amber-700">上传本机覆盖云端</button>
+              </div>
+            </div>
+
+            <div id="cloudManualActions" class="hidden space-y-2 pt-1">
+              <div class="grid grid-cols-2 gap-2">
+                <button id="btnCloudPush" type="button" class="py-1.5 rounded-xl bg-white border border-slate-200 text-[11px] font-semibold text-slate-700 active:bg-slate-100 transition">立即上传云端</button>
+                <button id="btnCloudPull" type="button" class="py-1.5 rounded-xl bg-white border border-slate-200 text-[11px] font-semibold text-indigo-600 active:bg-indigo-50 transition">从云端拉取</button>
+              </div>
+              <button id="btnCopyBookmarkLink" type="button" class="w-full py-2 px-3 rounded-xl bg-emerald-600 text-white text-xs font-semibold flex items-center justify-center gap-1.5 active:scale-[0.98] transition shadow-sm">
+                <i data-lucide="link" class="w-3.5 h-3.5"></i>
+                <span>复制专属免配置书签链接</span>
+              </button>
+              <div id="bookmarkLinkBox" class="hidden space-y-1">
+                <input id="bookmarkLinkInput" type="text" readonly class="w-full rounded-lg border border-emerald-200 bg-white px-2.5 py-1.5 text-[10px] font-mono text-slate-600 outline-none select-all" />
+                <p class="text-[10px] text-amber-700 leading-snug">⚠️ 此链接含同步密钥，请仅自己收藏或用它「添加到主屏幕」，切勿分享给他人。</p>
+              </div>
             </div>
           </form>
+
+          <div class="rounded-2xl bg-amber-50/80 border border-amber-200/70 px-3 py-2 text-[11px] text-amber-900 leading-relaxed">
+            <strong>防丢提醒：</strong>Google Sites 嵌套页面每次重开都会清空浏览器缓存（连密钥也会清掉）。请将本 HTML 改名为 <code class="font-mono bg-white/80 px-1 rounded">index.html</code> 托管到 <strong>GitHub Pages / Cloudflare Pages / Netlify Drop</strong>，密钥与数据才会永久保留。
+          </div>
 
           <details class="text-[11px] text-slate-500 bg-slate-50/70 rounded-2xl px-3 py-2">
             <summary class="font-semibold text-slate-700 cursor-pointer select-none">1 分钟免费获取密钥步骤（点击展开）</summary>
@@ -582,7 +605,26 @@
         }
       }
 
+      let loadedFromHash = false;
       function loadCloudConfig() {
+        // 1. First try reading from URL hash (#sync=...) for zero-config bookmark/home-screen launch
+        try {
+          const hash = window.location.hash || '';
+          const match = hash.match(/sync=([^&]+)/);
+          if (match && match[1]) {
+            const decoded = decodeURIComponent(escape(atob(decodeURIComponent(match[1]))));
+            const obj = JSON.parse(decoded);
+            if (obj && obj.t && obj.g) {
+              cloud.token = String(obj.t).trim();
+              cloud.gistId = String(obj.g).trim();
+              loadedFromHash = true;
+              saveCloudConfig();
+              return;
+            }
+          }
+        } catch (err) {}
+
+        // 2. Fallback to localStorage
         try {
           const raw = localStorage.getItem(CLOUD_CFG_KEY);
           if (raw) {
@@ -592,6 +634,37 @@
             cloud.lastSync = c.lastSync || '';
           }
         } catch (err) {}
+      }
+
+      function buildBookmarkUrl() {
+        const base = `${window.location.origin}${window.location.pathname}`;
+        const rawJson = JSON.stringify({ t: cloud.token, g: cloud.gistId });
+        const encoded = encodeURIComponent(btoa(unescape(encodeURIComponent(rawJson))));
+        return `${base}#sync=${encoded}`;
+      }
+
+      function copyTextSafe(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          return navigator.clipboard.writeText(text).then(() => true).catch(() => fallbackCopy(text));
+        }
+        return Promise.resolve(fallbackCopy(text));
+      }
+
+      function fallbackCopy(text) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.focus();
+          ta.select();
+          const ok = document.execCommand('copy');
+          ta.remove();
+          return ok;
+        } catch (err) {
+          return false;
+        }
       }
 
       function saveCloudConfig() {
@@ -679,12 +752,13 @@
           cloud.status = 'ok';
           saveCloudConfig();
           updateCloudUI();
-          if (!silent) showToast('已同步到云端');
+          if (!silent) showToast('已保存到云端 ✓');
           return true;
         } catch (err) {
           cloud.status = 'error';
           updateCloudUI();
-          if (!silent) showToast('云端上传失败，请检查 Token 与网络', 'error');
+          const code = err && err.message ? ` (${err.message})` : '';
+          showToast(`云端上传失败${code}，请检查 Token 权限或网络`, 'error');
           return false;
         }
       }
@@ -789,14 +863,18 @@
         state = createDemoData();
       }
 
-      let syncTimer = null;
-      function saveState() {
+      function saveState(triggerCloud = true) {
+        let localOk = false;
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        } catch (err) {}
-        if (cloud.token && cloud.gistId) {
-          clearTimeout(syncTimer);
-          syncTimer = setTimeout(() => { cloudPush(true); }, 350);
+          localOk = true;
+        } catch (err) {
+          storageAvailable = false;
+        }
+        if (triggerCloud && cloud.token && cloud.gistId) {
+          cloudPush(false);
+        } else if (triggerCloud && !localOk) {
+          showToast('当前网页环境无法保存本地数据，请先配置云端同步', 'error');
         }
       }
 
@@ -1857,6 +1935,8 @@
           e.preventDefault();
           const token = document.getElementById('inputCloudToken').value.trim();
           const gistId = document.getElementById('inputCloudGistId').value.trim();
+          const conflictBox = document.getElementById('cloudConflictBox');
+          conflictBox.classList.add('hidden');
           if (!token) {
             showToast('请先粘贴 GitHub Token', 'error');
             return;
@@ -1867,17 +1947,58 @@
             cloud.token = token;
             cloud.gistId = gistId;
             saveCloudConfig();
-            await cloudPull(false);
+            // If user already typed real local data while disconnected, ask before overwriting!
+            if (!state.isDemo && state.records.length > 0) {
+              conflictBox.classList.remove('hidden');
+              updateCloudUI();
+              showToast('请选择是拉取云端还是上传本机数据');
+            } else {
+              await cloudPull(false);
+            }
           }
+        });
+
+        document.getElementById('btnResolveUseCloud').addEventListener('click', async () => {
+          document.getElementById('cloudConflictBox').classList.add('hidden');
+          await cloudPull(false);
+        });
+
+        document.getElementById('btnResolveUseLocal').addEventListener('click', async () => {
+          document.getElementById('cloudConflictBox').classList.add('hidden');
+          await cloudPush(false);
         });
 
         document.getElementById('btnCloudPush').addEventListener('click', () => cloudPush(false));
         document.getElementById('btnCloudPull').addEventListener('click', () => cloudPull(false));
+        document.getElementById('btnCopyBookmarkLink').addEventListener('click', async () => {
+          if (!cloud.token || !cloud.gistId) {
+            showToast('请先连接云端同步', 'error');
+            return;
+          }
+          const url = buildBookmarkUrl();
+          const box = document.getElementById('bookmarkLinkBox');
+          const inp = document.getElementById('bookmarkLinkInput');
+          inp.value = url;
+          box.classList.remove('hidden');
+          const ok = await copyTextSafe(url);
+          if (ok) {
+            showToast('专属书签链接已复制，发到手机打开并添加到主屏幕即可');
+          } else {
+            inp.focus();
+            inp.select();
+            showToast('链接已生成，请长按上方输入框手动复制');
+          }
+        });
+
         document.getElementById('btnCloudDisconnect').addEventListener('click', () => {
           cloud = { token: '', gistId: '', lastSync: '', status: 'idle' };
           saveCloudConfig();
           document.getElementById('inputCloudToken').value = '';
           document.getElementById('inputCloudGistId').value = '';
+          document.getElementById('bookmarkLinkBox').classList.add('hidden');
+          if (window.location.hash && window.location.hash.includes('sync=')) {
+            try { history.replaceState(null, '', window.location.pathname + window.location.search); } catch (e) {}
+          }
           updateCloudUI();
           showToast('已断开云端同步');
         });
@@ -1889,6 +2010,7 @@
       bindCloudEvents();
       renderAll();
       if (cloud.token && cloud.gistId) {
+        if (loadedFromHash) showToast('已通过专属链接自动连接云端 ✓');
         cloudPull(true);
       }
     })();

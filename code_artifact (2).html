@@ -1,0 +1,2019 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#4f46e5" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="涨粉记" />
+  <title>涨粉记 · 手机版多平台涨粉追踪</title>
+  <link id="appleTouchIcon" rel="apple-touch-icon" href="" />
+  <link id="appManifest" rel="manifest" href="" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      background-color: #eef2f6;
+      color: #0f172a;
+      -webkit-font-smoothing: antialiased;
+      overscroll-behavior-y: none;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .app-shell {
+      min-height: 100dvh;
+      background-color: #f8fafc;
+    }
+    .safe-top {
+      padding-top: max(14px, env(safe-area-inset-top));
+    }
+    .safe-bottom {
+      padding-bottom: max(10px, env(safe-area-inset-bottom));
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .sheet-backdrop {
+      background-color: rgba(15, 23, 42, 0.48);
+      backdrop-filter: blur(2px);
+    }
+    @keyframes slideUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+    .animate-slide-up {
+      animation: slideUp 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Mobile App Shell (full screen on phone, sleek phone frame on desktop) -->
+  <div class="app-shell max-w-md mx-auto relative flex flex-col sm:my-4 sm:min-h-[820px] sm:rounded-[32px] sm:shadow-2xl sm:border sm:border-slate-200/90 sm:overflow-hidden">
+
+    <!-- Top App Header -->
+    <header id="appHeader" class="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-slate-100 safe-top px-3.5 pb-2.5 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 min-w-0">
+        <div class="w-7 h-7 rounded-lg bg-indigo-600 text-white flex items-center justify-center shadow-sm shrink-0">
+          <i data-lucide="trending-up" class="w-4 h-4"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 id="headerTitle" class="text-sm font-bold text-slate-900 leading-tight truncate">涨粉记</h1>
+          <p id="headerSubtitle" class="text-[10px] text-slate-400 leading-tight truncate">多平台每日粉丝追踪</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btnCloudStatus" type="button" title="云端同步状态" class="hidden inline-flex items-center gap-1 px-2 py-1.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-semibold active:scale-95 transition">
+          <i data-lucide="cloud" class="w-3 h-3"></i>
+          <span id="cloudStatusText">已同步</span>
+        </button>
+        <button id="btnScreenshotMode" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-slate-100 text-slate-700 text-[11px] font-semibold active:scale-95 transition">
+          <i data-lucide="camera" class="w-3.5 h-3.5"></i>
+          <span id="screenshotModeText">截图模式</span>
+        </button>
+        <button id="btnHeaderAdd" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-indigo-600 text-white text-[11px] font-semibold active:scale-95 transition shadow-sm">
+          <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+          <span>记一笔</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Scrollable Main Content -->
+    <main id="appMain" class="flex-1 overflow-y-auto px-3.5 pt-2.5 pb-20 space-y-2.5">
+
+      <!-- Compact Demo Data Strip -->
+      <div id="demoBanner" class="hidden rounded-xl bg-indigo-50 border border-indigo-200/70 px-3 py-1.5 flex items-center justify-between gap-2">
+        <div class="text-[11px] text-indigo-900 truncate">
+          <span class="font-semibold">示例数据：</span>可直接预览或一键清空
+        </div>
+        <button id="btnClearDemo" type="button" class="px-2 py-0.5 rounded-md bg-white text-indigo-700 border border-indigo-200 text-[11px] font-semibold shrink-0 active:scale-95 transition">
+          清空示例
+        </button>
+      </div>
+
+      <!-- Storage Restricted Warning -->
+      <div id="storageWarnBanner" class="hidden rounded-xl bg-amber-50 border border-amber-200/80 px-3 py-2 flex items-center justify-between gap-2">
+        <div class="text-[11px] text-amber-900 leading-snug">
+          当前环境不支持本地保存，建议在「设置」中开启<strong>免费云端同步</strong>
+        </div>
+        <button id="btnGoCloudSetup" type="button" class="px-2 py-1 rounded-md bg-amber-600 text-white text-[10px] font-semibold shrink-0 active:scale-95 transition">
+          去开启
+        </button>
+      </div>
+
+      <!-- TAB 1: HOME / OVERVIEW (One-Screen Screenshot Layout) -->
+      <section id="view-home" class="space-y-2.5">
+        <!-- Compact Hero Summary Card -->
+        <div class="rounded-2xl bg-gradient-to-br from-indigo-600 via-indigo-600 to-violet-600 text-white p-3.5 shadow-md shadow-indigo-200/60">
+          <div class="flex items-center justify-between text-indigo-100 text-[11px] mb-0.5">
+            <span>全平台总粉丝</span>
+            <span id="heroPlatformBadge" class="px-2 py-0.5 rounded-full bg-white/15 text-[10px] font-medium">0 个平台</span>
+          </div>
+
+          <div class="flex items-end justify-between gap-2">
+            <div id="heroTotalFollowers" class="text-3xl font-bold tracking-tight tabular-nums leading-none">0</div>
+            <div class="flex items-center gap-3 text-right">
+              <div>
+                <div class="text-[10px] text-indigo-200 leading-none">最新日增 <span id="heroLatestDate"></span></div>
+                <div id="heroLatestDelta" class="text-sm font-bold tabular-nums mt-0.5 leading-tight">—</div>
+              </div>
+              <div class="pl-2.5 border-l border-white/20">
+                <div class="text-[10px] text-indigo-200 leading-none">近7天 <span id="hero7DayRate"></span></div>
+                <div id="hero7DayDelta" class="text-sm font-bold tabular-nums mt-0.5 leading-tight">—</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Stacked Multi-Platform Distribution Bar -->
+          <div id="heroDistBar" class="mt-3 h-1.5 w-full rounded-full bg-white/20 overflow-hidden flex gap-0.5"></div>
+        </div>
+
+        <!-- Per-Platform Compact 2-Column Grid (Fits All Platforms on 1 Screen) -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5 px-0.5">
+            <h2 class="text-xs font-bold text-slate-700">各平台涨粉一览</h2>
+            <button id="btnGoPlatforms" type="button" class="text-[11px] font-medium text-indigo-600 active:opacity-70">管理平台</button>
+          </div>
+          <div id="homePlatformList" class="grid grid-cols-2 gap-2"></div>
+        </div>
+
+        <!-- Slim Quick Entry Pills (Batch All Platforms, Hidden in Screenshot Mode) -->
+        <div id="quickActionsBar" class="grid grid-cols-2 gap-2 pt-0.5">
+          <button id="btnQuickDelta" type="button" class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-white border border-slate-200/80 text-xs font-semibold text-slate-700 shadow-sm active:scale-[0.98] transition">
+            <i data-lucide="plus-circle" class="w-3.5 h-3.5 text-emerald-600"></i>
+            <span>全平台填涨粉</span>
+          </button>
+          <button id="btnQuickTotal" type="button" class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-white border border-slate-200/80 text-xs font-semibold text-slate-700 shadow-sm active:scale-[0.98] transition">
+            <i data-lucide="hash" class="w-3.5 h-3.5 text-indigo-600"></i>
+            <span>全平台填总数</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- TAB 2: CHARTS / TRENDS -->
+      <section id="view-charts" class="hidden space-y-4">
+        <!-- Metric Switcher -->
+        <div class="grid grid-cols-2 bg-slate-200/70 p-1 rounded-2xl text-xs font-semibold">
+          <button id="chartTabTotal" type="button" class="py-2 rounded-xl bg-white text-indigo-600 shadow-sm transition">总粉丝趋势</button>
+          <button id="chartTabDelta" type="button" class="py-2 rounded-xl text-slate-600 transition">每日涨粉变化</button>
+        </div>
+
+        <!-- Horizontal Platform Pills -->
+        <div id="chartPlatformPills" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5"></div>
+
+        <!-- Chart Card -->
+        <div class="bg-white rounded-3xl border border-slate-200/80 p-4 shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <span id="chartTitleText" class="text-xs font-bold text-slate-700">全平台汇总趋势</span>
+            <div class="inline-flex rounded-lg bg-slate-100 p-0.5 text-[11px] font-semibold">
+              <button type="button" data-range="7" class="range-btn px-2.5 py-1 rounded-md text-slate-600 transition">7天</button>
+              <button type="button" data-range="14" class="range-btn px-2.5 py-1 rounded-md bg-white text-indigo-600 shadow-sm transition">14天</button>
+              <button type="button" data-range="30" class="range-btn px-2.5 py-1 rounded-md text-slate-600 transition">30天</button>
+              <button type="button" data-range="all" class="range-btn px-2.5 py-1 rounded-md text-slate-600 transition">全部</button>
+            </div>
+          </div>
+
+          <div class="relative h-64 w-full">
+            <canvas id="mobileChart"></canvas>
+            <div id="chartEmpty" class="hidden absolute inset-0 flex flex-col items-center justify-center text-slate-400 bg-slate-50/70 rounded-2xl border border-dashed border-slate-200">
+              <i data-lucide="bar-chart-2" class="w-7 h-7 mb-1.5 opacity-60"></i>
+              <p class="text-xs font-medium text-slate-500">暂无足够数据绘制图表</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Period Stats Summary -->
+        <div class="grid grid-cols-3 gap-2.5">
+          <div class="bg-white rounded-2xl border border-slate-200/80 p-3 text-center">
+            <div class="text-[11px] text-slate-400">区间净增</div>
+            <div id="statPeriodNet" class="text-base font-bold text-slate-900 tabular-nums mt-0.5">—</div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200/80 p-3 text-center">
+            <div class="text-[11px] text-slate-400">日均涨粉</div>
+            <div id="statPeriodAvg" class="text-base font-bold text-slate-900 tabular-nums mt-0.5">—</div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200/80 p-3 text-center">
+            <div class="text-[11px] text-slate-400">单日峰值</div>
+            <div id="statPeriodPeak" class="text-base font-bold text-emerald-600 tabular-nums mt-0.5">—</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: DAILY LOGS -->
+      <section id="view-logs" class="hidden space-y-3.5">
+        <!-- Search & Filter -->
+        <div class="space-y-2.5">
+          <div class="relative">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input id="logSearchInput" type="text" placeholder="搜索日期、平台或备注..." class="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-white border border-slate-200/80 text-sm text-slate-800 outline-none focus:border-indigo-500 transition" />
+          </div>
+          <div id="logPlatformPills" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5"></div>
+        </div>
+
+        <!-- Grouped Timeline Cards -->
+        <div id="logsContainer" class="space-y-3"></div>
+
+        <div id="logsEmpty" class="hidden py-14 text-center text-slate-400">
+          <i data-lucide="inbox" class="w-9 h-9 mx-auto mb-2 opacity-50"></i>
+          <p class="text-sm font-medium text-slate-600">还没有记录</p>
+          <p class="text-xs mt-1">点击下方「+」号记录今天的第一条粉丝数据</p>
+        </div>
+      </section>
+
+      <!-- TAB 4: SETTINGS / PLATFORMS / INSTALL -->
+      <section id="view-settings" class="hidden space-y-4">
+        <!-- Free Cloud Auto-Sync (GitHub Gist) -->
+        <div class="rounded-3xl bg-white border border-slate-200/80 p-4 shadow-sm space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="w-7 h-7 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                <i data-lucide="cloud" class="w-4 h-4"></i>
+              </span>
+              <div>
+                <h2 class="text-sm font-bold text-slate-900 leading-tight">免费云端自动同步</h2>
+                <p id="cloudDetailStatus" class="text-[11px] text-slate-400 leading-tight">未连接 · 仅保存在当前浏览器</p>
+              </div>
+            </div>
+            <span id="cloudBadge" class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[10px] font-semibold">未开启</span>
+          </div>
+
+          <form id="cloudConfigForm" class="space-y-2.5 bg-slate-50 p-3 rounded-2xl border border-slate-200/60">
+            <div>
+              <label for="inputCloudToken" class="block text-[11px] font-semibold text-slate-600 mb-1">GitHub Token（仅需勾选 gist 权限）</label>
+              <input id="inputCloudToken" type="password" autocomplete="off" placeholder="粘贴 ghp_ 开头的免费密钥" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs outline-none focus:border-indigo-500" />
+            </div>
+            <div>
+              <label for="inputCloudGistId" class="block text-[11px] font-semibold text-slate-600 mb-1">云端仓库 ID（首次留空将自动创建）</label>
+              <input id="inputCloudGistId" type="text" autocomplete="off" placeholder="首次连接留空即可；换设备时填入已有 ID" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-mono outline-none focus:border-indigo-500" />
+            </div>
+
+            <div class="flex items-center gap-2 pt-0.5">
+              <button id="btnCloudConnect" type="submit" class="flex-1 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold active:scale-95 transition">保存配置并同步</button>
+              <button id="btnCloudDisconnect" type="button" class="hidden px-3 py-2 rounded-xl bg-slate-200 text-slate-700 text-xs font-semibold active:scale-95 transition">断开</button>
+            </div>
+
+            <!-- Conflict choice shown when connecting an existing Gist while local has unsaved real data -->
+            <div id="cloudConflictBox" class="hidden rounded-xl bg-amber-50 border border-amber-200 p-2.5 space-y-2">
+              <div class="text-[11px] font-semibold text-amber-900">检测到本机已有记录，请选择同步方向：</div>
+              <div class="grid grid-cols-2 gap-2">
+                <button id="btnResolveUseCloud" type="button" class="py-1.5 rounded-lg bg-white border border-amber-300 text-[11px] font-semibold text-slate-800 active:bg-amber-100">拉取云端覆盖本机</button>
+                <button id="btnResolveUseLocal" type="button" class="py-1.5 rounded-lg bg-amber-600 text-white text-[11px] font-semibold active:bg-amber-700">上传本机覆盖云端</button>
+              </div>
+            </div>
+
+            <div id="cloudManualActions" class="hidden space-y-2 pt-1">
+              <div class="grid grid-cols-2 gap-2">
+                <button id="btnCloudPush" type="button" class="py-1.5 rounded-xl bg-white border border-slate-200 text-[11px] font-semibold text-slate-700 active:bg-slate-100 transition">立即上传云端</button>
+                <button id="btnCloudPull" type="button" class="py-1.5 rounded-xl bg-white border border-slate-200 text-[11px] font-semibold text-indigo-600 active:bg-indigo-50 transition">从云端拉取</button>
+              </div>
+              <button id="btnCopyBookmarkLink" type="button" class="w-full py-2 px-3 rounded-xl bg-emerald-600 text-white text-xs font-semibold flex items-center justify-center gap-1.5 active:scale-[0.98] transition shadow-sm">
+                <i data-lucide="link" class="w-3.5 h-3.5"></i>
+                <span>复制专属免配置书签链接</span>
+              </button>
+              <div id="bookmarkLinkBox" class="hidden space-y-1">
+                <input id="bookmarkLinkInput" type="text" readonly class="w-full rounded-lg border border-emerald-200 bg-white px-2.5 py-1.5 text-[10px] font-mono text-slate-600 outline-none select-all" />
+                <p class="text-[10px] text-amber-700 leading-snug">⚠️ 此链接含同步密钥，请仅自己收藏或用它「添加到主屏幕」，切勿分享给他人。</p>
+              </div>
+            </div>
+          </form>
+
+          <div class="rounded-2xl bg-amber-50/80 border border-amber-200/70 px-3 py-2 text-[11px] text-amber-900 leading-relaxed">
+            <strong>防丢提醒：</strong>Google Sites 嵌套页面每次重开都会清空浏览器缓存（连密钥也会清掉）。请将本 HTML 改名为 <code class="font-mono bg-white/80 px-1 rounded">index.html</code> 托管到 <strong>GitHub Pages / Cloudflare Pages / Netlify Drop</strong>，密钥与数据才会永久保留。
+          </div>
+
+          <details class="text-[11px] text-slate-500 bg-slate-50/70 rounded-2xl px-3 py-2">
+            <summary class="font-semibold text-slate-700 cursor-pointer select-none">1 分钟免费获取密钥步骤（点击展开）</summary>
+            <ol class="list-decimal pl-4 mt-1.5 space-y-1 leading-relaxed">
+              <li>登录免费 <strong>GitHub</strong> 账号 → 打开右上角头像 → <strong>Settings</strong> → 左侧最底部 <strong>Developer settings</strong>。</li>
+              <li>点 <strong>Personal access tokens → Tokens (classic) → Generate new token (classic)</strong>。</li>
+              <li>备注填「涨粉记」，有效期选 <strong>No expiration</strong>，下方只勾选 <strong>gist</strong> 一项，点生成并复制粘贴到上方即可。</li>
+            </ol>
+          </details>
+        </div>
+
+        <!-- Install to Phone Home Screen Guide -->
+        <div class="rounded-3xl bg-white border border-slate-200/80 p-4 shadow-sm space-y-2.5">
+          <div class="flex items-center gap-2">
+            <span class="w-7 h-7 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+              <i data-lucide="smartphone" class="w-4 h-4"></i>
+            </span>
+            <h2 class="text-sm font-bold text-slate-900">添加到手机桌面（像 App 一样使用）</h2>
+          </div>
+          <div class="text-xs text-slate-600 space-y-1.5 leading-relaxed bg-slate-50 rounded-2xl p-3">
+            <p><strong class="text-slate-800">iPhone (Safari)：</strong>将本页部署到 GitHub Pages / Vercel 后用 Safari 打开 → 点底部「分享」图标 → 选择「添加到主屏幕」。</p>
+            <p><strong class="text-slate-800">安卓 (Chrome/Edge)：</strong>打开网址 → 点右上角菜单 → 选择「添加到主屏幕 / 安装应用」。</p>
+          </div>
+        </div>
+
+        <!-- Platform Management -->
+        <div class="rounded-3xl bg-white border border-slate-200/80 p-4 shadow-sm space-y-3">
+          <h2 class="text-sm font-bold text-slate-900">平台管理</h2>
+          <form id="addPlatformForm" class="space-y-2.5 bg-slate-50 p-3 rounded-2xl border border-slate-200/60">
+            <div class="flex items-center gap-2">
+              <input id="newPlatformName" type="text" maxlength="16" required placeholder="输入新平台名（如：知乎）" class="flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-indigo-500" />
+              <input id="newPlatformColor" type="color" value="#6366f1" class="w-10 h-10 rounded-xl border border-slate-200 bg-white p-1 shrink-0 cursor-pointer" />
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <div id="colorSwatches" class="flex items-center gap-1.5">
+                <button type="button" data-color="#FF2442" class="w-5 h-5 rounded-full bg-[#FF2442]"></button>
+                <button type="button" data-color="#111827" class="w-5 h-5 rounded-full bg-[#111827]"></button>
+                <button type="button" data-color="#FB7299" class="w-5 h-5 rounded-full bg-[#FB7299]"></button>
+                <button type="button" data-color="#07C160" class="w-5 h-5 rounded-full bg-[#07C160]"></button>
+                <button type="button" data-color="#0EA5E9" class="w-5 h-5 rounded-full bg-[#0EA5E9]"></button>
+                <button type="button" data-color="#8B5CF6" class="w-5 h-5 rounded-full bg-[#8B5CF6]"></button>
+              </div>
+              <button type="submit" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-semibold active:scale-95 transition">添加平台</button>
+            </div>
+          </form>
+
+          <div id="settingsPlatformList" class="space-y-2"></div>
+        </div>
+
+        <!-- Data Backup & Reset -->
+        <div class="rounded-3xl bg-white border border-slate-200/80 p-4 shadow-sm space-y-3">
+          <h2 class="text-sm font-bold text-slate-900">数据备份与同步</h2>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button id="btnExportCSV" type="button" class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-2xl border border-slate-200 text-xs font-semibold text-slate-700 active:bg-slate-50 transition">
+              <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-600"></i>
+              导出 CSV
+            </button>
+            <button id="btnExportJSON" type="button" class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-2xl border border-slate-200 text-xs font-semibold text-slate-700 active:bg-slate-50 transition">
+              <i data-lucide="download" class="w-4 h-4 text-indigo-600"></i>
+              导出 JSON
+            </button>
+          </div>
+
+          <label class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-2xl border border-dashed border-slate-300 bg-slate-50/70 text-xs font-semibold text-slate-600 cursor-pointer active:bg-slate-100 transition">
+            <i data-lucide="upload" class="w-4 h-4 text-slate-500"></i>
+            <span>导入 JSON 备份（跨设备同步）</span>
+            <input id="inputImportJSON" type="file" accept=".json,application/json" class="hidden" />
+          </label>
+
+          <div class="grid grid-cols-2 gap-2.5 pt-1">
+            <button id="btnReloadDemo" type="button" class="py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold active:scale-95 transition">恢复示例数据</button>
+            <button id="btnClearAll" type="button" class="py-2 rounded-xl bg-rose-50 text-rose-600 text-xs font-semibold active:scale-95 transition">清空所有记录</button>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Floating Quick Add Button -->
+    <button id="fabAdd" type="button" aria-label="记一笔" class="fixed sm:absolute bottom-20 right-5 z-20 w-14 h-14 rounded-full bg-indigo-600 text-white shadow-lg shadow-indigo-300 flex items-center justify-center active:scale-90 transition hover:bg-indigo-700">
+      <i data-lucide="plus" class="w-6 h-6"></i>
+    </button>
+
+    <!-- Bottom Tab Navigation -->
+    <nav id="bottomNav" class="fixed sm:sticky bottom-0 left-0 right-0 w-full max-w-md mx-auto z-20 bg-white/95 backdrop-blur border-t border-slate-200/80 safe-bottom px-2 pt-1.5 grid grid-cols-4" aria-label="底部导航">
+      <button type="button" data-tab="home" class="nav-tab flex flex-col items-center justify-center py-1 gap-0.5 text-indigo-600">
+        <i data-lucide="home" class="w-5 h-5"></i>
+        <span class="text-[11px] font-semibold">概览</span>
+      </button>
+      <button type="button" data-tab="charts" class="nav-tab flex flex-col items-center justify-center py-1 gap-0.5 text-slate-400">
+        <i data-lucide="line-chart" class="w-5 h-5"></i>
+        <span class="text-[11px] font-medium">趋势</span>
+      </button>
+      <button type="button" data-tab="logs" class="nav-tab flex flex-col items-center justify-center py-1 gap-0.5 text-slate-400">
+        <i data-lucide="list" class="w-5 h-5"></i>
+        <span class="text-[11px] font-medium">明细</span>
+      </button>
+      <button type="button" data-tab="settings" class="nav-tab flex flex-col items-center justify-center py-1 gap-0.5 text-slate-400">
+        <i data-lucide="sliders-horizontal" class="w-5 h-5"></i>
+        <span class="text-[11px] font-medium">设置</span>
+      </button>
+    </nav>
+
+    <!-- Bottom Sheet: Add / Edit Record -->
+    <div id="entrySheet" class="hidden fixed inset-0 z-50 sheet-backdrop flex items-end justify-center">
+      <div class="w-full max-w-md bg-white rounded-t-3xl shadow-2xl animate-slide-up max-h-[90dvh] flex flex-col">
+        <div class="pt-3 pb-2 px-5 flex items-center justify-between border-b border-slate-100">
+          <h3 id="sheetTitle" class="text-base font-bold text-slate-900">记录粉丝数据</h3>
+          <button id="btnCloseSheet" type="button" class="p-1.5 rounded-full bg-slate-100 text-slate-500 active:scale-95">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <form id="entryForm" class="p-4 space-y-3.5 overflow-y-auto safe-bottom">
+          <input id="editRecordId" type="hidden" />
+
+          <!-- Locked Single Platform Badge (Single Mode Only) -->
+          <div id="sheetSinglePlatformBadge" class="hidden rounded-2xl bg-slate-50 border border-slate-200/80 px-3.5 py-2.5 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span id="sheetLockedDot" class="w-3 h-3 rounded-full shrink-0"></span>
+              <span id="sheetLockedName" class="text-sm font-bold text-slate-900"></span>
+            </div>
+            <span id="sheetLockedCurrent" class="text-xs font-medium text-slate-500 tabular-nums"></span>
+          </div>
+
+          <!-- Date Quick Select + Mode Switcher (今日涨粉 FIRST, 总粉丝 SECOND) -->
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5">
+                <label for="sheetDate" class="text-xs font-semibold text-slate-500">日期</label>
+                <button type="button" id="btnDateToday" class="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 text-[11px] font-semibold">今天</button>
+                <button type="button" id="btnDateYesterday" class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[11px] font-semibold">昨天</button>
+              </div>
+              <div id="sheetModeGroup" class="inline-flex rounded-xl bg-slate-100 p-0.5 text-xs font-semibold">
+                <button type="button" id="sheetModeDelta" class="px-2.5 py-1 rounded-lg bg-white text-indigo-600 shadow-sm">今日涨粉</button>
+                <button type="button" id="sheetModeTotal" class="px-2.5 py-1 rounded-lg text-slate-500">总粉丝数</button>
+              </div>
+            </div>
+            <input id="sheetDate" type="date" required class="w-full rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm font-medium tabular-nums outline-none focus:bg-white focus:border-indigo-500" />
+          </div>
+
+          <!-- SINGLE PLATFORM INPUT SECTION -->
+          <div id="sheetSingleSection" class="space-y-3">
+            <div>
+              <label for="sheetValue" id="sheetValueLabel" class="block text-xs font-semibold text-slate-500 mb-1.5">今日涨粉 / 掉粉数</label>
+              <input id="sheetValue" type="number" inputmode="decimal" step="1" placeholder="例如：120 或 -15" class="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-2xl font-bold text-slate-900 tabular-nums outline-none focus:bg-white focus:border-indigo-500" />
+
+              <!-- Live Calculation Strip -->
+              <div class="mt-2 rounded-xl bg-slate-50 border border-slate-200/70 px-3 py-2 flex items-center justify-between text-xs">
+                <span id="sheetPrevHint" class="text-slate-500">上次记录：—</span>
+                <span id="sheetCalcResult" class="font-bold tabular-nums text-slate-700">等待输入</span>
+              </div>
+            </div>
+
+            <!-- Note + Quick Tags -->
+            <div>
+              <label for="sheetNote" class="block text-xs font-semibold text-slate-500 mb-1.5">备注（选填）</label>
+              <input id="sheetNote" type="text" maxlength="50" placeholder="记录涨粉原因..." class="w-full rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm outline-none focus:bg-white focus:border-indigo-500" />
+              <div id="quickNoteTags" class="flex flex-wrap gap-1.5 mt-2">
+                <button type="button" data-tag="新视频上热门" class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 text-[11px] active:bg-indigo-100">新视频上热门</button>
+                <button type="button" data-tag="干货图文爆款" class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 text-[11px] active:bg-indigo-100">干货图文爆款</button>
+                <button type="button" data-tag="直播引流" class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 text-[11px] active:bg-indigo-100">直播引流</button>
+                <button type="button" data-tag="日常自然增长" class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 text-[11px] active:bg-indigo-100">日常自然增长</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- ALL PLATFORMS BATCH INPUT SECTION -->
+          <div id="sheetBatchSection" class="hidden space-y-2">
+            <div class="flex items-center justify-between text-[11px] text-slate-400 px-0.5">
+              <span id="batchSectionHint">留空的平台不会修改，填几个就保存几个</span>
+              <span id="batchFilledCount" class="font-semibold text-indigo-600 tabular-nums">已填 0 项</span>
+            </div>
+            <div id="sheetBatchList" class="space-y-2 max-h-[42dvh] overflow-y-auto pr-0.5"></div>
+          </div>
+
+          <div class="flex items-center gap-2.5 pt-1">
+            <button id="btnDeleteInSheet" type="button" class="hidden px-4 py-3 rounded-2xl bg-rose-50 text-rose-600 text-sm font-semibold active:scale-95 transition">删除</button>
+            <button id="btnSubmitSheet" type="submit" class="flex-1 py-3 rounded-2xl bg-indigo-600 text-white text-sm font-bold shadow-md shadow-indigo-200 active:scale-[0.98] transition">保存记录</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Floating Toast -->
+    <div id="toastHost" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col items-center gap-2 w-max max-w-[90vw]"></div>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'follower_tracker_v1';
+      const CLOUD_CFG_KEY = 'follower_tracker_cloud_v1';
+      const GIST_FILENAME = 'follower_tracker_data.json';
+
+      let storageAvailable = true;
+      let cloud = { token: '', gistId: '', lastSync: '', status: 'idle' };
+
+      const DEFAULT_PLATFORMS = [
+        { id: 'xhs', name: '小红书', color: '#FF2442' },
+        { id: 'dy', name: '抖音', color: '#111827' },
+        { id: 'bili', name: 'B站', color: '#FB7299' },
+        { id: 'wx', name: '微信公众号', color: '#07C160' },
+        { id: 'yt', name: 'YouTube', color: '#EF4444' }
+      ];
+
+      let state = {
+        platforms: [],
+        records: [],
+        isDemo: false
+      };
+
+      let ui = {
+        activeTab: 'home',
+        sheetScope: 'batch', // 'single' | 'batch'
+        sheetPlatformId: '',
+        sheetMode: 'delta', // 'delta' | 'total'
+        editingId: null,
+        chartMetric: 'total', // 'total' | 'delta'
+        chartScope: 'all_sum', // 'all_sum' | platformId
+        chartRange: '14',
+        logPlatformFilter: 'all',
+        logSearch: '',
+        pendingDeletePlatformId: null,
+        pendingClearAll: false,
+        screenshotMode: false
+      };
+
+      let chartInstance = null;
+
+      // Setup inline SVG PWA icon & manifest for home screen install
+      function initPWAMeta() {
+        try {
+          const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="44" fill="#4f46e5"/><path d="M44 128l34-34 26 26 44-52" fill="none" stroke="#fff" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/><path d="M118 68h30v30" fill="none" stroke="#fff" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+          const iconDataUrl = 'data:image/svg+xml;base64,' + btoa(svgIcon);
+          document.getElementById('appleTouchIcon').href = iconDataUrl;
+
+          const manifestObj = {
+            name: '涨粉记 · 多平台涨粉追踪',
+            short_name: '涨粉记',
+            start_url: '.',
+            display: 'standalone',
+            background_color: '#f8fafc',
+            theme_color: '#4f46e5',
+            icons: [{ src: iconDataUrl, sizes: '192x192', type: 'image/svg+xml' }]
+          };
+          const blob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+          document.getElementById('appManifest').href = URL.createObjectURL(blob);
+        } catch (err) {
+          // Ignore if blocked in sandbox
+        }
+      }
+
+      // Utilities
+      function formatDate(d) {
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }
+      function todayStr() { return formatDate(new Date()); }
+      function offsetDateStr(days) {
+        const d = new Date();
+        d.setDate(d.getDate() + days);
+        return formatDate(d);
+      }
+      function fmtNum(n) {
+        if (n === null || n === undefined || Number.isNaN(n)) return '—';
+        return Number(n).toLocaleString('zh-CN');
+      }
+      function fmtDelta(n) {
+        if (n === null || n === undefined || Number.isNaN(n)) return '—';
+        return n > 0 ? `+${Number(n).toLocaleString('zh-CN')}` : Number(n).toLocaleString('zh-CN');
+      }
+      function fmtPct(delta, prev) {
+        if (delta === null || !prev || prev <= 0) return '—';
+        const p = (delta / prev) * 100;
+        return `${p > 0 ? '+' : ''}${p.toFixed(1)}%`;
+      }
+      function esc(s) {
+        return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+
+      function createDemoData() {
+        const platforms = DEFAULT_PLATFORMS.map(p => ({ ...p }));
+        const records = [];
+        const seeds = {
+          xhs: { base: 8420, deltas: [45, 62, 130, 88, 54, 210, 165, 92, 76, 118, 240, 185, 110, 142], notes: { 5: '干货图文爆款', 10: '合集置顶引流', 13: '评论区互动高' } },
+          dy:  { base: 15200, deltas: [110, 85, -20, 340, 290, 150, 95, 60, 420, 310, 180, 125, 90, 215], notes: { 3: '新视频上热门', 8: '直播引流', 13: '周末自然推荐' } },
+          bili:{ base: 5180, deltas: [18, 24, 31, 15, 95, 140, 62, 28, 19, 33, 88, 112, 47, 56], notes: { 4: '发布深度教程', 11: 'UP主联动推荐' } },
+          wx:  { base: 3250, deltas: [12, 8, 15, 22, 19, 14, 11, 9, 28, 35, 16, 14, 18, 25], notes: { 9: '长文被转发扩散' } },
+          yt:  { base: 1840, deltas: [14, 19, 22, 11, 25, 38, 29, 17, 21, 34, 42, 31, 26, 39], notes: { 10: 'Shorts 推荐爆发' } }
+        };
+        let idx = 1;
+        for (const p of platforms) {
+          const cfg = seeds[p.id];
+          let total = cfg.base;
+          for (let i = 0; i < cfg.deltas.length; i++) {
+            const date = offsetDateStr(i - (cfg.deltas.length - 1));
+            if (i > 0) total += cfg.deltas[i];
+            records.push({ id: `m_${idx++}`, platformId: p.id, date, total, note: cfg.notes[i] || '' });
+          }
+        }
+        return { platforms, records, isDemo: true };
+      }
+
+      function checkStorage() {
+        try {
+          const k = '__ft_test__';
+          localStorage.setItem(k, '1');
+          localStorage.removeItem(k);
+          storageAvailable = true;
+        } catch (err) {
+          storageAvailable = false;
+        }
+      }
+
+      let loadedFromHash = false;
+      function loadCloudConfig() {
+        // 1. First try reading from URL hash (#sync=...) for zero-config bookmark/home-screen launch
+        try {
+          const hash = window.location.hash || '';
+          const match = hash.match(/sync=([^&]+)/);
+          if (match && match[1]) {
+            const decoded = decodeURIComponent(escape(atob(decodeURIComponent(match[1]))));
+            const obj = JSON.parse(decoded);
+            if (obj && obj.t && obj.g) {
+              cloud.token = String(obj.t).trim();
+              cloud.gistId = String(obj.g).trim();
+              loadedFromHash = true;
+              saveCloudConfig();
+              return;
+            }
+          }
+        } catch (err) {}
+
+        // 2. Fallback to localStorage
+        try {
+          const raw = localStorage.getItem(CLOUD_CFG_KEY);
+          if (raw) {
+            const c = JSON.parse(raw);
+            cloud.token = c.token || '';
+            cloud.gistId = c.gistId || '';
+            cloud.lastSync = c.lastSync || '';
+          }
+        } catch (err) {}
+      }
+
+      function buildBookmarkUrl() {
+        const base = `${window.location.origin}${window.location.pathname}`;
+        const rawJson = JSON.stringify({ t: cloud.token, g: cloud.gistId });
+        const encoded = encodeURIComponent(btoa(unescape(encodeURIComponent(rawJson))));
+        return `${base}#sync=${encoded}`;
+      }
+
+      function copyTextSafe(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          return navigator.clipboard.writeText(text).then(() => true).catch(() => fallbackCopy(text));
+        }
+        return Promise.resolve(fallbackCopy(text));
+      }
+
+      function fallbackCopy(text) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.focus();
+          ta.select();
+          const ok = document.execCommand('copy');
+          ta.remove();
+          return ok;
+        } catch (err) {
+          return false;
+        }
+      }
+
+      function saveCloudConfig() {
+        try {
+          localStorage.setItem(CLOUD_CFG_KEY, JSON.stringify({
+            token: cloud.token,
+            gistId: cloud.gistId,
+            lastSync: cloud.lastSync
+          }));
+        } catch (err) {}
+      }
+
+      function updateCloudUI() {
+        const connected = Boolean(cloud.token && cloud.gistId);
+        const pill = document.getElementById('btnCloudStatus');
+        const pillText = document.getElementById('cloudStatusText');
+        const badge = document.getElementById('cloudBadge');
+        const detail = document.getElementById('cloudDetailStatus');
+        const manual = document.getElementById('cloudManualActions');
+        const discBtn = document.getElementById('btnCloudDisconnect');
+        const warnBanner = document.getElementById('storageWarnBanner');
+
+        if (warnBanner) {
+          warnBanner.classList.toggle('hidden', storageAvailable || connected || ui.screenshotMode);
+        }
+
+        if (!connected) {
+          pill.classList.add('hidden');
+          badge.textContent = '未开启';
+          badge.className = 'px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[10px] font-semibold';
+          detail.textContent = storageAvailable ? '未连接 · 当前仅保存在本机浏览器' : '未连接 · 当前浏览器无法本地保存';
+          manual.classList.add('hidden');
+          discBtn.classList.add('hidden');
+          return;
+        }
+
+        pill.classList.toggle('hidden', ui.screenshotMode);
+        manual.classList.remove('hidden');
+        discBtn.classList.remove('hidden');
+
+        if (cloud.status === 'syncing') {
+          pill.className = 'inline-flex items-center gap-1 px-2 py-1.5 rounded-full bg-indigo-50 text-indigo-700 text-[10px] font-semibold active:scale-95 transition';
+          pillText.textContent = '同步中';
+          badge.textContent = '同步中...';
+          badge.className = 'px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-600 text-[10px] font-semibold';
+        } else if (cloud.status === 'error') {
+          pill.className = 'inline-flex items-center gap-1 px-2 py-1.5 rounded-full bg-rose-50 text-rose-700 text-[10px] font-semibold active:scale-95 transition';
+          pillText.textContent = '同步失败';
+          badge.textContent = '同步失败';
+          badge.className = 'px-2 py-0.5 rounded-full bg-rose-50 text-rose-600 text-[10px] font-semibold';
+          detail.textContent = '连接异常，请检查网络或 Token 权限';
+        } else {
+          pill.className = 'inline-flex items-center gap-1 px-2 py-1.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-semibold active:scale-95 transition';
+          pillText.textContent = '已同步';
+          badge.textContent = '自动同步中';
+          badge.className = 'px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-semibold';
+          detail.textContent = cloud.lastSync ? `上次云端同步：${cloud.lastSync}` : '已连接云端仓库';
+        }
+      }
+
+      async function cloudPush(silent = false) {
+        if (!cloud.token || !cloud.gistId) return false;
+        cloud.status = 'syncing';
+        updateCloudUI();
+        try {
+          const payload = JSON.stringify({
+            updatedAt: new Date().toISOString(),
+            platforms: state.platforms,
+            records: state.records
+          }, null, 2);
+          const res = await fetch(`https://api.github.com/gists/${encodeURIComponent(cloud.gistId)}`, {
+            method: 'PATCH',
+            headers: {
+              'Authorization': `Bearer ${cloud.token}`,
+              'Accept': 'application/vnd.github+json',
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+              files: { [GIST_FILENAME]: { content: payload } }
+            })
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const now = new Date();
+          cloud.lastSync = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+          cloud.status = 'ok';
+          saveCloudConfig();
+          updateCloudUI();
+          if (!silent) showToast('已保存到云端 ✓');
+          return true;
+        } catch (err) {
+          cloud.status = 'error';
+          updateCloudUI();
+          const code = err && err.message ? ` (${err.message})` : '';
+          showToast(`云端上传失败${code}，请检查 Token 权限或网络`, 'error');
+          return false;
+        }
+      }
+
+      async function cloudPull(silent = false) {
+        if (!cloud.token || !cloud.gistId) return false;
+        cloud.status = 'syncing';
+        updateCloudUI();
+        try {
+          const res = await fetch(`https://api.github.com/gists/${encodeURIComponent(cloud.gistId)}`, {
+            headers: {
+              'Authorization': `Bearer ${cloud.token}`,
+              'Accept': 'application/vnd.github+json'
+            }
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          const fileObj = data.files && (data.files[GIST_FILENAME] || Object.values(data.files)[0]);
+          if (fileObj && fileObj.content) {
+            const parsed = JSON.parse(fileObj.content);
+            if (Array.isArray(parsed.platforms) && Array.isArray(parsed.records)) {
+              state.platforms = parsed.platforms.length ? parsed.platforms : DEFAULT_PLATFORMS.map(p => ({ ...p }));
+              state.records = parsed.records;
+              state.isDemo = false;
+              try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+            }
+          }
+          const now = new Date();
+          cloud.lastSync = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+          cloud.status = 'ok';
+          saveCloudConfig();
+          renderAll();
+          if (!silent) showToast('已从云端拉取最新数据');
+          return true;
+        } catch (err) {
+          cloud.status = 'error';
+          updateCloudUI();
+          if (!silent) showToast('云端拉取失败，请检查仓库 ID 与 Token', 'error');
+          return false;
+        }
+      }
+
+      async function cloudCreateAndBind(token) {
+        cloud.status = 'syncing';
+        updateCloudUI();
+        try {
+          const payload = JSON.stringify({
+            updatedAt: new Date().toISOString(),
+            platforms: state.platforms,
+            records: state.records
+          }, null, 2);
+          const res = await fetch('https://api.github.com/gists', {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${token}`,
+              'Accept': 'application/vnd.github+json',
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+              description: '涨粉记 · 多平台粉丝数据云端同步库',
+              public: false,
+              files: { [GIST_FILENAME]: { content: payload } }
+            })
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          cloud.token = token;
+          cloud.gistId = data.id;
+          const now = new Date();
+          cloud.lastSync = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+          cloud.status = 'ok';
+          saveCloudConfig();
+          document.getElementById('inputCloudGistId').value = cloud.gistId;
+          updateCloudUI();
+          showToast('云端仓库已自动创建并同步成功');
+          return true;
+        } catch (err) {
+          cloud.status = 'error';
+          updateCloudUI();
+          showToast('创建失败：请确认 Token 勾选了 gist 权限', 'error');
+          return false;
+        }
+      }
+
+      function loadState() {
+        checkStorage();
+        loadCloudConfig();
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed.platforms) && Array.isArray(parsed.records)) {
+              state = {
+                platforms: parsed.platforms.length ? parsed.platforms : DEFAULT_PLATFORMS.map(p => ({ ...p })),
+                records: parsed.records,
+                isDemo: Boolean(parsed.isDemo)
+              };
+              return;
+            }
+          }
+        } catch (err) {}
+        state = createDemoData();
+      }
+
+      function saveState(triggerCloud = true) {
+        let localOk = false;
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          localOk = true;
+        } catch (err) {
+          storageAvailable = false;
+        }
+        if (triggerCloud && cloud.token && cloud.gistId) {
+          cloudPush(false);
+        } else if (triggerCloud && !localOk) {
+          showToast('当前网页环境无法保存本地数据，请先配置云端同步', 'error');
+        }
+      }
+
+      function showToast(msg, type = 'info') {
+        const host = document.getElementById('toastHost');
+        const el = document.createElement('div');
+        el.className = `px-4 py-2 rounded-full text-xs font-semibold shadow-lg transition-all duration-200 opacity-0 -translate-y-2 ${type === 'error' ? 'bg-rose-600 text-white' : 'bg-slate-900 text-white'}`;
+        el.textContent = msg;
+        host.appendChild(el);
+        requestAnimationFrame(() => el.classList.remove('opacity-0', '-translate-y-2'));
+        setTimeout(() => {
+          el.classList.add('opacity-0', '-translate-y-2');
+          setTimeout(() => el.remove(), 200);
+        }, 2200);
+      }
+
+      // Enrich records with delta
+      function getEnriched() {
+        const map = new Map();
+        for (const r of state.records) {
+          if (!map.has(r.platformId)) map.set(r.platformId, []);
+          map.get(r.platformId).push(r);
+        }
+        const out = [];
+        for (const list of map.values()) {
+          list.sort((a, b) => a.date.localeCompare(b.date));
+          for (let i = 0; i < list.length; i++) {
+            const prev = i > 0 ? list[i - 1] : null;
+            out.push({
+              ...list[i],
+              prevTotal: prev ? prev.total : null,
+              delta: prev ? list[i].total - prev.total : null
+            });
+          }
+        }
+        return out;
+      }
+
+      function getPlatformMap() {
+        return new Map(state.platforms.map(p => [p.id, p]));
+      }
+
+      function getPrevRecordBefore(platformId, dateStr, excludeId = null) {
+        const list = state.records
+          .filter(r => r.platformId === platformId && r.date < dateStr && r.id !== excludeId)
+          .sort((a, b) => b.date.localeCompare(a.date));
+        return list.length ? list[0] : null;
+      }
+
+      function getPlatformSummaries(enriched) {
+        const cutoff7 = offsetDateStr(-6);
+        const byP = new Map();
+        for (const p of state.platforms) {
+          byP.set(p.id, { platform: p, latestTotal: 0, latestDate: null, latestDelta: null, delta7d: 0, hasRecords: false, count: 0 });
+        }
+        const sorted = [...enriched].sort((a, b) => a.date.localeCompare(b.date));
+        for (const r of sorted) {
+          const s = byP.get(r.platformId);
+          if (!s) continue;
+          s.hasRecords = true;
+          s.count += 1;
+          s.latestTotal = r.total;
+          s.latestDate = r.date;
+          s.latestDelta = r.delta;
+          if (r.date >= cutoff7 && r.delta !== null) s.delta7d += r.delta;
+        }
+        return Array.from(byP.values());
+      }
+
+      // Render Home Tab
+      function renderHome(enriched, summaries) {
+        const active = summaries.filter(s => s.hasRecords);
+        const grandTotal = active.reduce((a, s) => a + s.latestTotal, 0);
+
+        document.getElementById('heroTotalFollowers').textContent = fmtNum(grandTotal);
+        document.getElementById('heroPlatformBadge').textContent = `${active.length} / ${state.platforms.length} 个平台`;
+
+        const withDelta = enriched.filter(r => r.delta !== null);
+        if (withDelta.length) {
+          const maxDate = withDelta.reduce((m, r) => (r.date > m ? r.date : m), '');
+          const dayDelta = withDelta.filter(r => r.date === maxDate).reduce((a, r) => a + r.delta, 0);
+          document.getElementById('heroLatestDelta').textContent = fmtDelta(dayDelta);
+          document.getElementById('heroLatestDate').textContent = maxDate.slice(5);
+
+          const delta7d = active.reduce((a, s) => a + s.delta7d, 0);
+          document.getElementById('hero7DayDelta').textContent = fmtDelta(delta7d);
+          document.getElementById('hero7DayRate').textContent = fmtPct(delta7d, grandTotal - delta7d);
+        } else {
+          document.getElementById('heroLatestDelta').textContent = '—';
+          document.getElementById('heroLatestDate').textContent = '';
+          document.getElementById('hero7DayDelta').textContent = '—';
+          document.getElementById('hero7DayRate').textContent = '';
+        }
+
+        // Render stacked distribution bar inside Hero card
+        const distBar = document.getElementById('heroDistBar');
+        if (grandTotal > 0) {
+          distBar.innerHTML = summaries.filter(s => s.latestTotal > 0).map(s => {
+            const pct = (s.latestTotal / grandTotal) * 100;
+            return `<div style="width:${pct.toFixed(1)}%; background-color:${esc(s.platform.color)}" class="h-full first:rounded-l-full last:rounded-r-full" title="${esc(s.platform.name)} ${Math.round(pct)}%"></div>`;
+          }).join('');
+        } else {
+          distBar.innerHTML = '';
+        }
+
+        const listEl = document.getElementById('homePlatformList');
+        if (!summaries.length) {
+          listEl.innerHTML = `<div class="col-span-2 rounded-2xl bg-white border border-dashed border-slate-200 p-6 text-center text-xs text-slate-400">暂无平台，请前往「设置」添加</div>`;
+          return;
+        }
+
+        const isOdd = summaries.length % 2 === 1;
+        listEl.innerHTML = summaries.map((s, idx) => {
+          const p = s.platform;
+          const share = grandTotal > 0 ? Math.round((s.latestTotal / grandTotal) * 100) : 0;
+          const spanFull = isOdd && idx === summaries.length - 1;
+          const deltaPill = s.latestDelta === null
+            ? `<span class="text-[10px] px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-400">初始</span>`
+            : s.latestDelta > 0
+              ? `<span class="text-[11px] font-bold px-1.5 py-0.5 rounded-md bg-emerald-50 text-emerald-600 tabular-nums">${fmtDelta(s.latestDelta)}</span>`
+              : s.latestDelta < 0
+                ? `<span class="text-[11px] font-bold px-1.5 py-0.5 rounded-md bg-rose-50 text-rose-600 tabular-nums">${fmtDelta(s.latestDelta)}</span>`
+                : `<span class="text-[11px] font-semibold px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-500">0</span>`;
+
+          if (spanFull) {
+            return `
+              <div data-home-platform="${esc(p.id)}" class="col-span-2 bg-white rounded-2xl border border-slate-200/80 px-3 py-2.5 shadow-sm active:scale-[0.99] transition cursor-pointer">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color:${esc(p.color)}"></span>
+                    <span class="text-xs font-bold text-slate-900 truncate">${esc(p.name)}</span>
+                    <span class="text-[10px] text-slate-400 tabular-nums">占 ${share}% · 7日 ${s.count >= 2 ? fmtDelta(s.delta7d) : '—'}</span>
+                  </div>
+                  <div class="flex items-center gap-2 shrink-0">
+                    <span class="text-base font-bold text-slate-900 tabular-nums">${s.hasRecords ? fmtNum(s.latestTotal) : '—'}</span>
+                    ${deltaPill}
+                  </div>
+                </div>
+                <div class="mt-2 w-full h-1 bg-slate-100 rounded-full overflow-hidden">
+                  <div class="h-full rounded-full" style="width:${share}%; background-color:${esc(p.color)}"></div>
+                </div>
+              </div>
+            `;
+          }
+
+          return `
+            <div data-home-platform="${esc(p.id)}" class="bg-white rounded-2xl border border-slate-200/80 p-2.5 shadow-sm active:scale-[0.98] transition cursor-pointer flex flex-col justify-between">
+              <div class="flex items-center justify-between gap-1">
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color:${esc(p.color)}"></span>
+                  <span class="text-xs font-bold text-slate-900 truncate">${esc(p.name)}</span>
+                </div>
+                <span class="text-[10px] text-slate-400 tabular-nums shrink-0">${share}%</span>
+              </div>
+
+              <div class="flex items-baseline justify-between gap-1 mt-1.5">
+                <span class="text-lg font-bold text-slate-900 tabular-nums leading-none">${s.hasRecords ? fmtNum(s.latestTotal) : '—'}</span>
+                ${deltaPill}
+              </div>
+
+              <div class="mt-1.5 flex items-center justify-between text-[10px] text-slate-400 tabular-nums">
+                <span>7日 ${s.count >= 2 ? fmtDelta(s.delta7d) : '—'}</span>
+                <span>${s.latestDate ? s.latestDate.slice(5) : '未记录'}</span>
+              </div>
+
+              <div class="mt-1.5 w-full h-1 bg-slate-100 rounded-full overflow-hidden">
+                <div class="h-full rounded-full" style="width:${share}%; background-color:${esc(p.color)}"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Render Charts Tab
+      function renderCharts(enriched) {
+        // Render platform filter pills
+        const pillsEl = document.getElementById('chartPlatformPills');
+        const allOptions = [{ id: 'all_sum', name: '全部汇总', color: '#4f46e5' }, ...state.platforms];
+        if (!allOptions.some(o => o.id === ui.chartScope)) ui.chartScope = 'all_sum';
+
+        pillsEl.innerHTML = allOptions.map(o => {
+          const active = ui.chartScope === o.id;
+          return `
+            <button type="button" data-chart-scope="${esc(o.id)}" class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition ${active ? 'bg-slate-900 text-white shadow-sm' : 'bg-white border border-slate-200 text-slate-600'}">
+              <span class="w-2 h-2 rounded-full" style="background-color:${esc(o.color)}"></span>
+              ${esc(o.name)}
+            </button>
+          `;
+        }).join('');
+
+        const cutoff = ui.chartRange === 'all' ? null : offsetDateStr(-(Number(ui.chartRange) - 1));
+        const scoped = enriched.filter(r => {
+          if (cutoff && r.date < cutoff) return false;
+          if (ui.chartScope !== 'all_sum' && r.platformId !== ui.chartScope) return false;
+          return true;
+        });
+
+        const dates = Array.from(new Set(scoped.map(r => r.date))).sort();
+        const emptyEl = document.getElementById('chartEmpty');
+        const pMap = getPlatformMap();
+        const scopeName = ui.chartScope === 'all_sum' ? '全平台汇总' : (pMap.get(ui.chartScope)?.name || '');
+        document.getElementById('chartTitleText').textContent = `${scopeName}${ui.chartMetric === 'delta' ? '每日涨粉' : '总粉丝趋势'}`;
+
+        if (!dates.length) {
+          emptyEl.classList.remove('hidden');
+          document.getElementById('statPeriodNet').textContent = '—';
+          document.getElementById('statPeriodAvg').textContent = '—';
+          document.getElementById('statPeriodPeak').textContent = '—';
+          if (chartInstance) { chartInstance.destroy(); chartInstance = null; }
+          return;
+        }
+        emptyEl.classList.add('hidden');
+
+        const allSorted = [...enriched].sort((a, b) => a.date.localeCompare(b.date));
+        const dailyTotals = [];
+        const dailyDeltas = [];
+
+        for (const date of dates) {
+          if (ui.chartScope === 'all_sum') {
+            let sumT = 0;
+            for (const p of state.platforms) {
+              const pRecs = allSorted.filter(r => r.platformId === p.id && r.date <= date);
+              if (pRecs.length) sumT += pRecs[pRecs.length - 1].total;
+            }
+            dailyTotals.push(sumT);
+            const dRecs = scoped.filter(r => r.date === date && r.delta !== null);
+            dailyDeltas.push(dRecs.length ? dRecs.reduce((a, r) => a + r.delta, 0) : 0);
+          } else {
+            const rec = scoped.find(r => r.date === date);
+            dailyTotals.push(rec ? rec.total : null);
+            dailyDeltas.push(rec && rec.delta !== null ? rec.delta : 0);
+          }
+        }
+
+        // Period summary stats
+        const validDeltas = dates.map((d, i) => {
+          const hasAnyDelta = scoped.some(r => r.date === d && r.delta !== null);
+          return hasAnyDelta ? dailyDeltas[i] : null;
+        }).filter(v => v !== null);
+
+        if (validDeltas.length) {
+          const net = validDeltas.reduce((a, b) => a + b, 0);
+          const avg = Math.round(net / validDeltas.length);
+          const peak = Math.max(...validDeltas);
+          document.getElementById('statPeriodNet').textContent = fmtDelta(net);
+          document.getElementById('statPeriodAvg').textContent = fmtDelta(avg);
+          document.getElementById('statPeriodPeak').textContent = fmtDelta(peak);
+        } else {
+          document.getElementById('statPeriodNet').textContent = '—';
+          document.getElementById('statPeriodAvg').textContent = '—';
+          document.getElementById('statPeriodPeak').textContent = '—';
+        }
+
+        const isDelta = ui.chartMetric === 'delta';
+        const color = ui.chartScope === 'all_sum' ? '#4f46e5' : (pMap.get(ui.chartScope)?.color || '#4f46e5');
+        const ctx = document.getElementById('mobileChart').getContext('2d');
+
+        if (chartInstance) chartInstance.destroy();
+        chartInstance = new Chart(ctx, {
+          type: isDelta ? 'bar' : 'line',
+          data: {
+            labels: dates.map(d => d.slice(5)),
+            datasets: [{
+              label: isDelta ? '日变化' : '总粉丝',
+              data: isDelta ? dailyDeltas : dailyTotals,
+              borderColor: isDelta ? undefined : color,
+              backgroundColor: isDelta
+                ? dailyDeltas.map(v => v >= 0 ? 'rgba(16,185,129,0.85)' : 'rgba(244,63,94,0.85)')
+                : `${color}1A`,
+              fill: !isDelta,
+              tension: 0.3,
+              borderWidth: isDelta ? 0 : 2.5,
+              borderRadius: isDelta ? 6 : 0,
+              pointRadius: 3
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                backgroundColor: '#0f172a',
+                padding: 8,
+                cornerRadius: 8,
+                callbacks: {
+                  label: c => isDelta ? `日变化：${fmtDelta(c.parsed.y)}` : `总粉丝：${fmtNum(c.parsed.y)}`
+                }
+              }
+            },
+            scales: {
+              x: { grid: { display: false }, ticks: { font: { size: 10 }, color: '#64748b', maxRotation: 0 } },
+              y: {
+                grid: { color: '#f1f5f9' },
+                ticks: {
+                  font: { size: 10 },
+                  color: '#64748b',
+                  callback: v => Math.abs(v) >= 10000 ? `${(v / 10000).toFixed(1)}w` : v
+                }
+              }
+            }
+          }
+        });
+      }
+
+      // Render Logs Tab (Grouped by Date)
+      function renderLogs(enriched) {
+        const pillsEl = document.getElementById('logPlatformPills');
+        const options = [{ id: 'all', name: '全部', color: '#4f46e5' }, ...state.platforms];
+        if (!options.some(o => o.id === ui.logPlatformFilter)) ui.logPlatformFilter = 'all';
+
+        pillsEl.innerHTML = options.map(o => {
+          const active = ui.logPlatformFilter === o.id;
+          return `
+            <button type="button" data-log-filter="${esc(o.id)}" class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition ${active ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-600'}">
+              ${o.id !== 'all' ? `<span class="w-2 h-2 rounded-full" style="background-color:${esc(o.color)}"></span>` : ''}
+              ${esc(o.name)}
+            </button>
+          `;
+        }).join('');
+
+        const pMap = getPlatformMap();
+        const q = ui.logSearch.trim().toLowerCase();
+        const filtered = enriched.filter(r => {
+          if (ui.logPlatformFilter !== 'all' && r.platformId !== ui.logPlatformFilter) return false;
+          if (q) {
+            const pName = (pMap.get(r.platformId)?.name || '').toLowerCase();
+            if (!r.date.includes(q) && !pName.includes(q) && !(r.note || '').toLowerCase().includes(q)) return false;
+          }
+          return true;
+        }).sort((a, b) => b.date.localeCompare(a.date));
+
+        const container = document.getElementById('logsContainer');
+        const emptyEl = document.getElementById('logsEmpty');
+
+        if (!filtered.length) {
+          container.innerHTML = '';
+          emptyEl.classList.remove('hidden');
+          return;
+        }
+        emptyEl.classList.add('hidden');
+
+        // Group by date
+        const groups = new Map();
+        for (const r of filtered) {
+          if (!groups.has(r.date)) groups.set(r.date, []);
+          groups.get(r.date).push(r);
+        }
+
+        const today = todayStr();
+        const yesterday = offsetDateStr(-1);
+
+        container.innerHTML = Array.from(groups.entries()).map(([date, items]) => {
+          const daySum = items.reduce((a, r) => a + (r.delta ?? 0), 0);
+          const hasDelta = items.some(r => r.delta !== null);
+          const dateLabel = date === today ? `${date} · 今天` : date === yesterday ? `${date} · 昨天` : date;
+
+          return `
+            <div class="bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-sm">
+              <div class="px-3.5 py-2 bg-slate-50/90 border-b border-slate-100 flex items-center justify-between text-xs">
+                <span class="font-bold text-slate-700 tabular-nums">${esc(dateLabel)}</span>
+                <span class="font-semibold tabular-nums ${!hasDelta ? 'text-slate-400' : daySum > 0 ? 'text-emerald-600' : daySum < 0 ? 'text-rose-600' : 'text-slate-500'}">
+                  ${hasDelta ? `当日净增 ${fmtDelta(daySum)}` : '初始记录'}
+                </span>
+              </div>
+              <div class="divide-y divide-slate-100">
+                ${items.map(r => {
+                  const p = pMap.get(r.platformId) || { name: '未知', color: '#94a3b8' };
+                  const deltaCls = r.delta === null ? 'text-slate-400' : r.delta > 0 ? 'text-emerald-600' : r.delta < 0 ? 'text-rose-600' : 'text-slate-500';
+                  return `
+                    <button type="button" data-edit-rec="${esc(r.id)}" class="w-full text-left px-3.5 py-3 flex items-center justify-between gap-3 active:bg-slate-50 transition">
+                      <div class="min-w-0 flex-1">
+                        <div class="flex items-center gap-2">
+                          <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color:${esc(p.color)}"></span>
+                          <span class="text-sm font-bold text-slate-900 truncate">${esc(p.name)}</span>
+                        </div>
+                        ${r.note ? `<div class="text-xs text-slate-400 truncate mt-0.5 pl-4">${esc(r.note)}</div>` : ''}
+                      </div>
+                      <div class="text-right shrink-0">
+                        <div class="text-sm font-bold text-slate-900 tabular-nums">${fmtNum(r.total)}</div>
+                        <div class="text-xs font-semibold tabular-nums ${deltaCls}">${r.delta === null ? '初始' : `${fmtDelta(r.delta)} (${fmtPct(r.delta, r.prevTotal)})`}</div>
+                      </div>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Render Settings Platform List
+      function renderSettingsPlatforms() {
+        const el = document.getElementById('settingsPlatformList');
+        el.innerHTML = state.platforms.map(p => {
+          const count = state.records.filter(r => r.platformId === p.id).length;
+          const isPending = ui.pendingDeletePlatformId === p.id;
+          return `
+            <div class="flex items-center justify-between gap-2 px-3 py-2.5 rounded-2xl border border-slate-200/70 bg-slate-50/40">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="w-3 h-3 rounded-full shrink-0" style="background-color:${esc(p.color)}"></span>
+                <div class="min-w-0">
+                  <div class="text-sm font-semibold text-slate-800 truncate">${esc(p.name)}</div>
+                  <div class="text-[11px] text-slate-400">${count} 条记录</div>
+                </div>
+              </div>
+              <button type="button" data-del-plat="${esc(p.id)}" class="px-2.5 py-1 rounded-lg text-xs font-semibold transition ${isPending ? 'bg-rose-600 text-white' : 'text-slate-500 active:bg-rose-50 active:text-rose-600'}">
+                ${isPending ? '确认删除' : '删除'}
+              </button>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Switch Bottom Tab
+      function switchTab(tab) {
+        ui.activeTab = tab;
+        const titles = {
+          home: ['涨粉记', '多平台每日粉丝追踪'],
+          charts: ['增长趋势', '总粉丝与每日净变化分析'],
+          logs: ['历史明细', '点击任意记录即可修改或删除'],
+          settings: ['设置与同步', '平台管理、桌面安装与数据备份']
+        };
+        document.getElementById('headerTitle').textContent = titles[tab][0];
+        document.getElementById('headerSubtitle').textContent = titles[tab][1];
+
+        ['home', 'charts', 'logs', 'settings'].forEach(t => {
+          document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
+        });
+
+        document.querySelectorAll('.nav-tab').forEach(btn => {
+          const active = btn.dataset.tab === tab;
+          btn.className = `nav-tab flex flex-col items-center justify-center py-1 gap-0.5 ${active ? 'text-indigo-600' : 'text-slate-400'}`;
+        });
+
+        renderAll();
+      }
+
+      // Bottom Sheet: Open / Close / Live Calc (Single Locked vs All-Platforms Batch)
+      function renderSinglePlatformHeader() {
+        const p = state.platforms.find(x => x.id === ui.sheetPlatformId);
+        if (!p) return;
+        const date = document.getElementById('sheetDate').value || todayStr();
+        const prev = getPrevRecordBefore(p.id, date, ui.editingId);
+        document.getElementById('sheetLockedDot').style.backgroundColor = p.color;
+        document.getElementById('sheetLockedName').textContent = p.name;
+        document.getElementById('sheetLockedCurrent').textContent = prev ? `上次 ${fmtNum(prev.total)}` : '暂无历史记录';
+      }
+
+      function renderBatchRows() {
+        const date = document.getElementById('sheetDate').value || todayStr();
+        const listEl = document.getElementById('sheetBatchList');
+        const isDelta = ui.sheetMode === 'delta';
+
+        listEl.innerHTML = state.platforms.map(p => {
+          const prev = getPrevRecordBefore(p.id, date);
+          const sameDay = state.records.find(r => r.platformId === p.id && r.date === date);
+          const subText = prev
+            ? `上次 ${fmtNum(prev.total)}${sameDay ? ` · 当日已录 ${fmtNum(sameDay.total)}` : ''}`
+            : (sameDay ? `当日已录 ${fmtNum(sameDay.total)}` : '首次记录');
+          const placeholder = isDelta ? '+涨粉 / -掉粉' : '输入总粉丝';
+
+          return `
+            <div class="rounded-2xl border border-slate-200/80 bg-slate-50/70 px-3 py-2.5 flex items-center justify-between gap-2.5">
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-1.5">
+                  <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color:${esc(p.color)}"></span>
+                  <span class="text-xs font-bold text-slate-900 truncate">${esc(p.name)}</span>
+                </div>
+                <div class="text-[10px] text-slate-400 tabular-nums mt-0.5 truncate">${subText}</div>
+                <div data-batch-preview="${esc(p.id)}" class="text-[10px] font-semibold text-indigo-600 tabular-nums mt-0.5 hidden"></div>
+              </div>
+              <input
+                type="number"
+                inputmode="${isDelta ? 'decimal' : 'numeric'}"
+                step="1"
+                data-batch-input="${esc(p.id)}"
+                placeholder="${placeholder}"
+                class="w-28 shrink-0 rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-right text-sm font-bold text-slate-900 tabular-nums outline-none focus:border-indigo-500"
+              />
+            </div>
+          `;
+        }).join('');
+        updateBatchPreview();
+      }
+
+      function updateBatchPreview() {
+        const date = document.getElementById('sheetDate').value || todayStr();
+        const inputs = document.querySelectorAll('[data-batch-input]');
+        let filled = 0;
+        inputs.forEach(inp => {
+          const pid = inp.dataset.batchInput;
+          const preview = document.querySelector(`[data-batch-preview="${pid}"]`);
+          const raw = inp.value.trim();
+          if (raw === '' || Number.isNaN(Number(raw))) {
+            if (preview) preview.classList.add('hidden');
+            return;
+          }
+          filled += 1;
+          const num = Math.round(Number(raw));
+          const prev = getPrevRecordBefore(pid, date);
+          if (!preview) return;
+          preview.classList.remove('hidden');
+          if (ui.sheetMode === 'delta') {
+            const next = Math.max(0, (prev ? prev.total : 0) + num);
+            preview.className = 'text-[10px] font-semibold text-indigo-600 tabular-nums mt-0.5';
+            preview.textContent = `→ 新总粉丝 ${fmtNum(next)}`;
+          } else {
+            if (num < 0) {
+              preview.className = 'text-[10px] font-semibold text-rose-600 tabular-nums mt-0.5';
+              preview.textContent = '不能为负数';
+            } else if (prev) {
+              const diff = num - prev.total;
+              preview.className = `text-[10px] font-semibold tabular-nums mt-0.5 ${diff > 0 ? 'text-emerald-600' : diff < 0 ? 'text-rose-600' : 'text-slate-500'}`;
+              preview.textContent = `→ 日变化 ${fmtDelta(diff)}`;
+            } else {
+              preview.className = 'text-[10px] font-semibold text-indigo-600 tabular-nums mt-0.5';
+              preview.textContent = '→ 设为初始基准';
+            }
+          }
+        });
+        document.getElementById('batchFilledCount').textContent = `已填 ${filled} 项`;
+      }
+
+      function updateSheetCalc() {
+        if (ui.sheetScope === 'batch') {
+          renderBatchRows();
+          return;
+        }
+        renderSinglePlatformHeader();
+        const date = document.getElementById('sheetDate').value || todayStr();
+        const raw = document.getElementById('sheetValue').value.trim();
+        const prevEl = document.getElementById('sheetPrevHint');
+        const resEl = document.getElementById('sheetCalcResult');
+
+        const prev = getPrevRecordBefore(ui.sheetPlatformId, date, ui.editingId);
+        prevEl.textContent = prev ? `上次(${prev.date.slice(5)})：${fmtNum(prev.total)}` : '此前无历史记录';
+
+        if (raw === '' || Number.isNaN(Number(raw))) {
+          resEl.className = 'font-semibold tabular-nums text-slate-400';
+          resEl.textContent = '输入数字自动换算';
+          return;
+        }
+        const num = Math.round(Number(raw));
+        if (ui.sheetMode === 'total') {
+          if (num < 0) {
+            resEl.className = 'font-bold text-rose-600';
+            resEl.textContent = '不能为负数';
+            return;
+          }
+          if (prev) {
+            const diff = num - prev.total;
+            resEl.className = `font-bold tabular-nums ${diff > 0 ? 'text-emerald-600' : diff < 0 ? 'text-rose-600' : 'text-slate-600'}`;
+            resEl.textContent = `日变化 ${fmtDelta(diff)}`;
+          } else {
+            resEl.className = 'font-bold text-indigo-600';
+            resEl.textContent = '设为初始基准';
+          }
+        } else {
+          const base = prev ? prev.total : 0;
+          const next = Math.max(0, base + num);
+          resEl.className = 'font-bold tabular-nums text-indigo-600';
+          resEl.textContent = `新总粉丝 ${fmtNum(next)}`;
+        }
+      }
+
+      function setSheetMode(mode) {
+        ui.sheetMode = mode;
+        const bT = document.getElementById('sheetModeTotal');
+        const bD = document.getElementById('sheetModeDelta');
+        const lbl = document.getElementById('sheetValueLabel');
+        const inp = document.getElementById('sheetValue');
+        if (mode === 'delta') {
+          bD.className = 'px-2.5 py-1 rounded-lg bg-white text-indigo-600 shadow-sm';
+          bT.className = 'px-2.5 py-1 rounded-lg text-slate-500';
+          lbl.textContent = '今日涨粉 / 掉粉数';
+          inp.placeholder = '例如：120 或 -15';
+          inp.setAttribute('inputmode', 'decimal');
+        } else {
+          bT.className = 'px-2.5 py-1 rounded-lg bg-white text-indigo-600 shadow-sm';
+          bD.className = 'px-2.5 py-1 rounded-lg text-slate-500';
+          lbl.textContent = '当前总粉丝量';
+          inp.placeholder = '例如：12580';
+          inp.setAttribute('inputmode', 'numeric');
+        }
+        if (ui.sheetScope === 'batch') {
+          document.getElementById('sheetTitle').textContent = mode === 'delta' ? '全平台填今日涨粉' : '全平台填总粉丝数';
+          renderBatchRows();
+        } else {
+          updateSheetCalc();
+        }
+      }
+
+      function openEntrySheet({ scope = 'batch', mode = 'delta', platformId = null, editRecord = null } = {}) {
+        ui.editingId = editRecord ? editRecord.id : null;
+        ui.sheetScope = editRecord ? 'single' : scope;
+        ui.sheetPlatformId = editRecord ? editRecord.platformId : (platformId || state.platforms[0]?.id || '');
+
+        const isSingle = ui.sheetScope === 'single';
+        const pName = state.platforms.find(p => p.id === ui.sheetPlatformId)?.name || '';
+
+        document.getElementById('sheetTitle').textContent = editRecord
+          ? `编辑 · ${pName}`
+          : isSingle
+            ? `记录 · ${pName}`
+            : (mode === 'delta' ? '全平台填今日涨粉' : '全平台填总粉丝数');
+
+        document.getElementById('editRecordId').value = editRecord ? editRecord.id : '';
+        document.getElementById('sheetDate').value = editRecord ? editRecord.date : todayStr();
+        document.getElementById('sheetValue').value = editRecord ? editRecord.total : '';
+        document.getElementById('sheetNote').value = editRecord ? (editRecord.note || '') : '';
+        document.getElementById('sheetValue').required = isSingle;
+
+        document.getElementById('sheetSinglePlatformBadge').classList.toggle('hidden', !isSingle);
+        document.getElementById('sheetSingleSection').classList.toggle('hidden', !isSingle);
+        document.getElementById('sheetBatchSection').classList.toggle('hidden', isSingle);
+        document.getElementById('btnDeleteInSheet').classList.toggle('hidden', !editRecord);
+        document.getElementById('sheetModeGroup').classList.toggle('hidden', Boolean(editRecord));
+        document.getElementById('btnSubmitSheet').textContent = isSingle ? '保存记录' : '一键保存已填平台';
+
+        setSheetMode(editRecord ? 'total' : mode);
+        if (isSingle) {
+          renderSinglePlatformHeader();
+          updateSheetCalc();
+        } else {
+          renderBatchRows();
+        }
+
+        document.getElementById('entrySheet').classList.remove('hidden');
+        if (window.lucide) window.lucide.createIcons();
+        if (isSingle) {
+          setTimeout(() => document.getElementById('sheetValue').focus(), 120);
+        }
+      }
+
+      function closeEntrySheet() {
+        document.getElementById('entrySheet').classList.add('hidden');
+      }
+
+      function triggerDownload(content, filename, mime) {
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      function applyScreenshotModeUI() {
+        const on = ui.screenshotMode;
+        document.getElementById('screenshotModeText').textContent = on ? '退出截图' : '截图模式';
+        const btn = document.getElementById('btnScreenshotMode');
+        btn.className = on
+          ? 'inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-slate-900 text-white text-[11px] font-semibold active:scale-95 transition'
+          : 'inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-slate-100 text-slate-700 text-[11px] font-semibold active:scale-95 transition';
+        document.getElementById('btnHeaderAdd').classList.toggle('hidden', on);
+        document.getElementById('fabAdd').classList.toggle('hidden', on);
+        document.getElementById('bottomNav').classList.toggle('hidden', on);
+        document.getElementById('quickActionsBar').classList.toggle('hidden', on);
+        document.getElementById('btnGoPlatforms').classList.toggle('hidden', on);
+        document.getElementById('demoBanner').classList.toggle('hidden', on || !state.isDemo);
+        document.getElementById('appMain').classList.toggle('pb-20', !on);
+        document.getElementById('appMain').classList.toggle('pb-6', on);
+        updateCloudUI();
+      }
+
+      function renderAll() {
+        applyScreenshotModeUI();
+        const enriched = getEnriched();
+        const summaries = getPlatformSummaries(enriched);
+        if (ui.activeTab === 'home') renderHome(enriched, summaries);
+        if (ui.activeTab === 'charts') renderCharts(enriched);
+        if (ui.activeTab === 'logs') renderLogs(enriched);
+        if (ui.activeTab === 'settings') renderSettingsPlatforms();
+        if (window.lucide) window.lucide.createIcons();
+      }
+
+      function bindEvents() {
+        // Screenshot mode toggle
+        document.getElementById('btnScreenshotMode').addEventListener('click', () => {
+          ui.screenshotMode = !ui.screenshotMode;
+          if (ui.screenshotMode && ui.activeTab !== 'home') {
+            switchTab('home');
+          } else {
+            applyScreenshotModeUI();
+          }
+          if (ui.screenshotMode) {
+            showToast('已隐藏操作栏，直接手机截屏即可');
+          }
+        });
+
+        // Bottom tabs
+        document.querySelectorAll('.nav-tab').forEach(btn => {
+          btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+        });
+
+        // Open entry sheet triggers (Bottom buttons & FAB control ALL platforms in batch)
+        document.getElementById('fabAdd').addEventListener('click', () => openEntrySheet({ scope: 'batch', mode: 'delta' }));
+        document.getElementById('btnHeaderAdd').addEventListener('click', () => openEntrySheet({ scope: 'batch', mode: 'delta' }));
+        document.getElementById('btnQuickDelta').addEventListener('click', () => openEntrySheet({ scope: 'batch', mode: 'delta' }));
+        document.getElementById('btnQuickTotal').addEventListener('click', () => openEntrySheet({ scope: 'batch', mode: 'total' }));
+        document.getElementById('btnGoPlatforms').addEventListener('click', () => switchTab('settings'));
+
+        // Clear Demo
+        document.getElementById('btnClearDemo').addEventListener('click', () => {
+          state.records = [];
+          state.isDemo = false;
+          saveState();
+          renderAll();
+          showToast('示例已清空，点右下角 + 开始记第一笔');
+        });
+
+        // Home platform card click -> locked single-platform sheet, defaulting to 今日涨粉 (delta)
+        document.getElementById('homePlatformList').addEventListener('click', e => {
+          const card = e.target.closest('[data-home-platform]');
+          if (!card) return;
+          openEntrySheet({ scope: 'single', mode: 'delta', platformId: card.dataset.homePlatform });
+        });
+
+        // Chart controls
+        const cTotal = document.getElementById('chartTabTotal');
+        const cDelta = document.getElementById('chartTabDelta');
+        cTotal.addEventListener('click', () => {
+          ui.chartMetric = 'total';
+          cTotal.className = 'py-2 rounded-xl bg-white text-indigo-600 shadow-sm transition';
+          cDelta.className = 'py-2 rounded-xl text-slate-600 transition';
+          renderCharts(getEnriched());
+        });
+        cDelta.addEventListener('click', () => {
+          ui.chartMetric = 'delta';
+          cDelta.className = 'py-2 rounded-xl bg-white text-indigo-600 shadow-sm transition';
+          cTotal.className = 'py-2 rounded-xl text-slate-600 transition';
+          renderCharts(getEnriched());
+        });
+
+        document.getElementById('chartPlatformPills').addEventListener('click', e => {
+          const btn = e.target.closest('[data-chart-scope]');
+          if (!btn) return;
+          ui.chartScope = btn.dataset.chartScope;
+          renderCharts(getEnriched());
+        });
+
+        document.querySelectorAll('.range-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            ui.chartRange = btn.dataset.range;
+            document.querySelectorAll('.range-btn').forEach(b => {
+              b.className = 'range-btn px-2.5 py-1 rounded-md text-slate-600 transition';
+            });
+            btn.className = 'range-btn px-2.5 py-1 rounded-md bg-white text-indigo-600 shadow-sm transition';
+            renderCharts(getEnriched());
+          });
+        });
+
+        // Logs controls
+        document.getElementById('logSearchInput').addEventListener('input', e => {
+          ui.logSearch = e.target.value;
+          renderLogs(getEnriched());
+        });
+
+        document.getElementById('logPlatformPills').addEventListener('click', e => {
+          const btn = e.target.closest('[data-log-filter]');
+          if (!btn) return;
+          ui.logPlatformFilter = btn.dataset.logFilter;
+          renderLogs(getEnriched());
+        });
+
+        document.getElementById('logsContainer').addEventListener('click', e => {
+          const row = e.target.closest('[data-edit-rec]');
+          if (!row) return;
+          const rec = state.records.find(r => r.id === row.dataset.editRec);
+          if (rec) openEntrySheet({ editRecord: rec });
+        });
+
+        // Sheet events
+        document.getElementById('btnCloseSheet').addEventListener('click', closeEntrySheet);
+        document.getElementById('entrySheet').addEventListener('click', e => {
+          if (e.target.id === 'entrySheet') closeEntrySheet();
+        });
+
+        document.getElementById('sheetBatchList').addEventListener('input', e => {
+          if (e.target.matches('[data-batch-input]')) updateBatchPreview();
+        });
+
+        document.getElementById('btnDateToday').addEventListener('click', () => {
+          document.getElementById('sheetDate').value = todayStr();
+          updateSheetCalc();
+        });
+        document.getElementById('btnDateYesterday').addEventListener('click', () => {
+          document.getElementById('sheetDate').value = offsetDateStr(-1);
+          updateSheetCalc();
+        });
+
+        document.getElementById('sheetModeDelta').addEventListener('click', () => {
+          document.getElementById('sheetValue').value = '';
+          setSheetMode('delta');
+        });
+        document.getElementById('sheetModeTotal').addEventListener('click', () => {
+          document.getElementById('sheetValue').value = '';
+          setSheetMode('total');
+        });
+
+        document.getElementById('sheetDate').addEventListener('change', updateSheetCalc);
+        document.getElementById('sheetValue').addEventListener('input', updateSheetCalc);
+
+        document.getElementById('quickNoteTags').addEventListener('click', e => {
+          const btn = e.target.closest('[data-tag]');
+          if (!btn) return;
+          document.getElementById('sheetNote').value = btn.dataset.tag;
+        });
+
+        document.getElementById('entryForm').addEventListener('submit', e => {
+          e.preventDefault();
+          const date = document.getElementById('sheetDate').value;
+          if (!date) {
+            showToast('请选择日期', 'error');
+            return;
+          }
+
+          if (ui.sheetScope === 'batch') {
+            const inputs = Array.from(document.querySelectorAll('[data-batch-input]'));
+            let savedCount = 0;
+            for (const inp of inputs) {
+              const rawStr = inp.value.trim();
+              if (rawStr === '') continue;
+              const raw = Number(rawStr);
+              if (Number.isNaN(raw)) continue;
+              const pid = inp.dataset.batchInput;
+              let finalTotal;
+              if (ui.sheetMode === 'total') {
+                if (raw < 0) {
+                  showToast('总粉丝不能为负数', 'error');
+                  return;
+                }
+                finalTotal = Math.round(raw);
+              } else {
+                const prev = getPrevRecordBefore(pid, date);
+                finalTotal = Math.max(0, (prev ? prev.total : 0) + Math.round(raw));
+              }
+              const existing = state.records.find(r => r.platformId === pid && r.date === date);
+              if (existing) {
+                existing.total = finalTotal;
+              } else {
+                state.records.push({
+                  id: `m_${Date.now()}_${Math.random().toString(36).slice(2, 6)}_${savedCount}`,
+                  platformId: pid,
+                  date,
+                  total: finalTotal,
+                  note: ''
+                });
+              }
+              savedCount += 1;
+            }
+            if (!savedCount) {
+              showToast('请至少填写一个平台的数字', 'error');
+              return;
+            }
+            state.isDemo = false;
+            saveState();
+            closeEntrySheet();
+            renderAll();
+            showToast(`已更新 ${savedCount} 个平台的记录`);
+            return;
+          }
+
+          // Single platform locked mode
+          const pid = ui.sheetPlatformId;
+          const rawStr = document.getElementById('sheetValue').value.trim();
+          const raw = Number(rawStr);
+          const note = document.getElementById('sheetNote').value.trim();
+
+          if (!pid || rawStr === '' || Number.isNaN(raw)) {
+            showToast('请填写有效数字', 'error');
+            return;
+          }
+
+          let finalTotal;
+          if (ui.sheetMode === 'total') {
+            if (raw < 0) {
+              showToast('总粉丝不能为负数', 'error');
+              return;
+            }
+            finalTotal = Math.round(raw);
+          } else {
+            const prev = getPrevRecordBefore(pid, date, ui.editingId);
+            finalTotal = Math.max(0, (prev ? prev.total : 0) + Math.round(raw));
+          }
+
+          if (ui.editingId) {
+            state.records = state.records.filter(r => !(r.id !== ui.editingId && r.platformId === pid && r.date === date));
+            const target = state.records.find(r => r.id === ui.editingId);
+            if (target) {
+              target.platformId = pid;
+              target.date = date;
+              target.total = finalTotal;
+              target.note = note;
+            }
+            showToast('修改已保存');
+          } else {
+            const existing = state.records.find(r => r.platformId === pid && r.date === date);
+            if (existing) {
+              existing.total = finalTotal;
+              existing.note = note || existing.note;
+              showToast('已更新当日记录');
+            } else {
+              state.records.push({
+                id: `m_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+                platformId: pid,
+                date,
+                total: finalTotal,
+                note
+              });
+              showToast('记录成功');
+            }
+          }
+
+          state.isDemo = false;
+          saveState();
+          closeEntrySheet();
+          renderAll();
+        });
+
+        document.getElementById('btnDeleteInSheet').addEventListener('click', () => {
+          if (!ui.editingId) return;
+          state.records = state.records.filter(r => r.id !== ui.editingId);
+          saveState();
+          closeEntrySheet();
+          renderAll();
+          showToast('已删除该条记录');
+        });
+
+        // Settings: Platform add & delete
+        document.getElementById('colorSwatches').addEventListener('click', e => {
+          const btn = e.target.closest('[data-color]');
+          if (btn) document.getElementById('newPlatformColor').value = btn.dataset.color;
+        });
+
+        document.getElementById('addPlatformForm').addEventListener('submit', e => {
+          e.preventDefault();
+          const nameInp = document.getElementById('newPlatformName');
+          const name = nameInp.value.trim();
+          if (!name) return;
+          if (state.platforms.some(p => p.name === name)) {
+            showToast('平台已存在', 'error');
+            return;
+          }
+          state.platforms.push({
+            id: `p_${Date.now().toString(36)}`,
+            name,
+            color: document.getElementById('newPlatformColor').value || '#6366f1'
+          });
+          nameInp.value = '';
+          saveState();
+          renderAll();
+          showToast(`已添加「${name}」`);
+        });
+
+        document.getElementById('settingsPlatformList').addEventListener('click', e => {
+          const btn = e.target.closest('[data-del-plat]');
+          if (!btn) return;
+          const pid = btn.dataset.delPlat;
+          if (state.platforms.length <= 1) {
+            showToast('至少保留一个平台', 'error');
+            return;
+          }
+          if (ui.pendingDeletePlatformId !== pid) {
+            ui.pendingDeletePlatformId = pid;
+            renderSettingsPlatforms();
+            return;
+          }
+          state.platforms = state.platforms.filter(p => p.id !== pid);
+          state.records = state.records.filter(r => r.platformId !== pid);
+          ui.pendingDeletePlatformId = null;
+          saveState();
+          renderAll();
+          showToast('平台已删除');
+        });
+
+        // Export / Import / Reset
+        document.getElementById('btnExportCSV').addEventListener('click', () => {
+          const enriched = getEnriched().sort((a, b) => b.date.localeCompare(a.date));
+          const pMap = getPlatformMap();
+          const lines = ['日期,平台,总粉丝量,日变化,日增长率,备注'];
+          for (const r of enriched) {
+            const pName = pMap.get(r.platformId)?.name || r.platformId;
+            lines.push(`${r.date},"${pName.replace(/"/g, '""')}",${r.total},${r.delta ?? ''},${fmtPct(r.delta, r.prevTotal)},"${String(r.note || '').replace(/"/g, '""')}"`);
+          }
+          triggerDownload('\uFEFF' + lines.join('\n'), `涨粉记_${todayStr()}.csv`, 'text/csv;charset=utf-8;');
+          showToast('CSV 已导出');
+        });
+
+        document.getElementById('btnExportJSON').addEventListener('click', () => {
+          const text = JSON.stringify({ exportedAt: new Date().toISOString(), platforms: state.platforms, records: state.records }, null, 2);
+          triggerDownload(text, `涨粉记备份_${todayStr()}.json`, 'application/json');
+          showToast('JSON 备份已导出');
+        });
+
+        document.getElementById('inputImportJSON').addEventListener('change', e => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              const parsed = JSON.parse(String(reader.result || ''));
+              if (!Array.isArray(parsed.platforms) || !Array.isArray(parsed.records)) throw new Error();
+              state.platforms = parsed.platforms;
+              state.records = parsed.records;
+              state.isDemo = false;
+              saveState();
+              renderAll();
+              showToast(`已导入 ${state.records.length} 条记录`);
+            } catch (err) {
+              showToast('备份文件格式不正确', 'error');
+            }
+          };
+          reader.readAsText(file);
+          e.target.value = '';
+        });
+
+        document.getElementById('btnReloadDemo').addEventListener('click', () => {
+          state = createDemoData();
+          saveState();
+          renderAll();
+          showToast('已恢复示例数据');
+        });
+
+        document.getElementById('btnClearAll').addEventListener('click', () => {
+          const btn = document.getElementById('btnClearAll');
+          if (!ui.pendingClearAll) {
+            ui.pendingClearAll = true;
+            btn.textContent = '再次点击确认清空';
+            return;
+          }
+          state.records = [];
+          state.isDemo = false;
+          ui.pendingClearAll = false;
+          btn.textContent = '清空所有记录';
+          saveState();
+          renderAll();
+          showToast('所有记录已清空');
+        });
+      }
+
+      // Cloud Sync Event Bindings
+      function bindCloudEvents() {
+        document.getElementById('inputCloudToken').value = cloud.token;
+        document.getElementById('inputCloudGistId').value = cloud.gistId;
+
+        document.getElementById('btnCloudStatus').addEventListener('click', () => {
+          if (cloud.token && cloud.gistId) cloudPush(false);
+          else switchTab('settings');
+        });
+        document.getElementById('btnGoCloudSetup').addEventListener('click', () => switchTab('settings'));
+
+        document.getElementById('cloudConfigForm').addEventListener('submit', async e => {
+          e.preventDefault();
+          const token = document.getElementById('inputCloudToken').value.trim();
+          const gistId = document.getElementById('inputCloudGistId').value.trim();
+          const conflictBox = document.getElementById('cloudConflictBox');
+          conflictBox.classList.add('hidden');
+          if (!token) {
+            showToast('请先粘贴 GitHub Token', 'error');
+            return;
+          }
+          if (!gistId) {
+            await cloudCreateAndBind(token);
+          } else {
+            cloud.token = token;
+            cloud.gistId = gistId;
+            saveCloudConfig();
+            // If user already typed real local data while disconnected, ask before overwriting!
+            if (!state.isDemo && state.records.length > 0) {
+              conflictBox.classList.remove('hidden');
+              updateCloudUI();
+              showToast('请选择是拉取云端还是上传本机数据');
+            } else {
+              await cloudPull(false);
+            }
+          }
+        });
+
+        document.getElementById('btnResolveUseCloud').addEventListener('click', async () => {
+          document.getElementById('cloudConflictBox').classList.add('hidden');
+          await cloudPull(false);
+        });
+
+        document.getElementById('btnResolveUseLocal').addEventListener('click', async () => {
+          document.getElementById('cloudConflictBox').classList.add('hidden');
+          await cloudPush(false);
+        });
+
+        document.getElementById('btnCloudPush').addEventListener('click', () => cloudPush(false));
+        document.getElementById('btnCloudPull').addEventListener('click', () => cloudPull(false));
+        document.getElementById('btnCopyBookmarkLink').addEventListener('click', async () => {
+          if (!cloud.token || !cloud.gistId) {
+            showToast('请先连接云端同步', 'error');
+            return;
+          }
+          const url = buildBookmarkUrl();
+          const box = document.getElementById('bookmarkLinkBox');
+          const inp = document.getElementById('bookmarkLinkInput');
+          inp.value = url;
+          box.classList.remove('hidden');
+          const ok = await copyTextSafe(url);
+          if (ok) {
+            showToast('专属书签链接已复制，发到手机打开并添加到主屏幕即可');
+          } else {
+            inp.focus();
+            inp.select();
+            showToast('链接已生成，请长按上方输入框手动复制');
+          }
+        });
+
+        document.getElementById('btnCloudDisconnect').addEventListener('click', () => {
+          cloud = { token: '', gistId: '', lastSync: '', status: 'idle' };
+          saveCloudConfig();
+          document.getElementById('inputCloudToken').value = '';
+          document.getElementById('inputCloudGistId').value = '';
+          document.getElementById('bookmarkLinkBox').classList.add('hidden');
+          if (window.location.hash && window.location.hash.includes('sync=')) {
+            try { history.replaceState(null, '', window.location.pathname + window.location.search); } catch (e) {}
+          }
+          updateCloudUI();
+          showToast('已断开云端同步');
+        });
+      }
+
+      initPWAMeta();
+      loadState();
+      bindEvents();
+      bindCloudEvents();
+      renderAll();
+      if (cloud.token && cloud.gistId) {
+        if (loadedFromHash) showToast('已通过专属链接自动连接云端 ✓');
+        cloudPull(true);
+      }
+    })();
+  </script>
+</body>
+</html>
